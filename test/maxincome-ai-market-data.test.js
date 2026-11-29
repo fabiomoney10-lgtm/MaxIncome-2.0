@@ -33,3 +33,13 @@ test('reads positive USDT/BRL ticker price', async () => {
   const price = await fetchUsdtBrl(async () => ({ ok: true, json: async () => ({ price: '5.42' }) }));
   assert.equal(price, 5.42);
 });
+
+test('triangulates USDT/BRL when direct pair is unavailable', async () => {
+  const price = await fetchUsdtBrl(async url => {
+    if (url.includes('USDTBRL')) return { ok: false, status: 400 };
+    if (url.includes('BTCBRL')) return { ok: true, json: async () => ({ price: '540000' }) };
+    if (url.includes('BTCUSDT')) return { ok: true, json: async () => ({ price: '100000' }) };
+    throw new Error('unexpected symbol');
+  });
+  assert.equal(price, 5.4);
+});
