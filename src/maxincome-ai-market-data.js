@@ -63,11 +63,11 @@ async function fetchClosedCandles(symbol, interval = '15m', days = 30, options =
   return unique;
 }
 
-async function fetchUsdtBrl(fetchImpl = globalThis.fetch) {
+async function fetchTickerPrice(symbol, fetchImpl) {
   let lastError;
   for (const base of BASES) {
     try {
-      const response = await fetchImpl(base + '/api/v3/ticker/price?symbol=USDTBRL', {
+      const response = await fetchImpl(base + '/api/v3/ticker/price?symbol=' + encodeURIComponent(symbol), {
         headers: { Accept: 'application/json' },
         signal: AbortSignal.timeout(10000)
       });
@@ -75,10 +75,24 @@ async function fetchUsdtBrl(fetchImpl = globalThis.fetch) {
       const body = await response.json();
       const price = Number(body.price);
       if (Number.isFinite(price) && price > 0) return price;
-      throw new Error('Cotação USDT/BRL inválida.');
+      throw new Error('Cotação ' + symbol + ' inválida.');
     } catch (error) { lastError = error; }
   }
-  throw new Error('Cotação USDT/BRL indisponível na Binance: ' + (lastError?.message || 'erro desconhecido'));
+  throw lastError || new Error('Cotação indisponível.');
 }
 
-module.exports = { fetchClosedCandles, fetchUsdtBrl, requestKlines };
+async function fetchUsdtBrl(fetchImpl = globalThis.fetch) {
+  try {
+    return await fetchTickerPrice('USDTBRL', fetchImpl);
+  } catch {
+    // Fallback triangulation if the direct USDT/BRL spot pair is unavailable.
+    const [btcBrl, btcUsdt] = await Promise.all([
+      fetchTickerPrice('BTCBRL', fetchImpl),
+      fetchTickerPrice('BTCUSDT', fetchImpl)
+    ]);
+    const rate = btcBrl / btcUsdt;
+    if (!Number.isFinite(rate) || rate <= 0) throw new Error('Cotação triangulada USDT/BRL inválida.');
+    return rate;
+  }
+}
+module.exports = { fetchClosedCandles, fetchUsdtBrl, requestKlines, fetchTickerPrice };
