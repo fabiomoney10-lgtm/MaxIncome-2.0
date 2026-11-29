@@ -39,7 +39,7 @@ button:disabled{opacity:.55}label{display:block;color:#aab6c5;font-size:13px;mar
 </main>
 <script>
 const $=id=>document.getElementById(id);
-const money=(n,cur='USDT')=>Number(n).toLocaleString('pt-BR',{style:'currency',currency:cur,maximumFractionDigits:2});
+const money=(n,cur='USDT')=>cur==='USDT'?Number(n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' USDT':Number(n).toLocaleString('pt-BR',{style:'currency',currency:cur,maximumFractionDigits:2});
 const pct=n=>Number(n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
 const fmtPrice=n=>Number(n).toLocaleString('pt-BR',{maximumFractionDigits:Number(n)<1?6:3});
 $('run').addEventListener('click',async()=>{
@@ -60,7 +60,7 @@ $('run').addEventListener('click',async()=>{
   $('pf').textContent=typeof r.profitFactor==='number'?r.profitFactor.toFixed(2):r.profitFactor;
   $('fees').textContent=money(r.feesPaid);
   const trades=r.trades.slice(-10).reverse();
-  $('tradeRows').innerHTML=trades.length?trades.map(t=>'<tr><td>'+new Date(t.entryTime).toLocaleString('pt-BR')+'</td><td>'+new Date(t.exitTime).toLocaleString('pt-BR')+'</td><td>'+t.reason+'</td><td>'+fmtPrice(t.entry)+'</td><td>'+fmtPrice(t.exit)+'</td><td class="'+(t.netPnl>=0?'good':'bad')+'">'+money(t.netPnl)+'</td></tr>').join('':'<tr><td colspan="6">Nenhuma entrada foi confirmada com os filtros neste período.</td></tr>';
+  $('tradeRows').innerHTML=trades.length?trades.map(t=>'<tr><td>'+new Date(t.entryTime).toLocaleString('pt-BR')+'</td><td>'+new Date(t.exitTime).toLocaleString('pt-BR')+'</td><td>'+t.reason+'</td><td>'+fmtPrice(t.entry)+'</td><td>'+fmtPrice(t.exit)+'</td><td class="'+(t.netPnl>=0?'good':'bad')+'">'+money(t.netPnl)+'</td></tr>').join(''):'<tr><td colspan="6">Nenhuma entrada foi confirmada com os filtros neste período.</td></tr>';
   $('results').style.display='block';$('status').textContent='Backtest concluído. Resultado histórico, não sinal ao vivo.';
  }catch(e){$('status').textContent='Erro: '+e.message;}
  finally{button.disabled=false;button.textContent='Executar backtest';}
