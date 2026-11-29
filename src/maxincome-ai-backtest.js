@@ -109,7 +109,7 @@ function backtestMaxIncomeAI(inputCandles, options = {}) {
     equity += netPnl;
     dailyRealizedPnl += netPnl;
     trades.push({
-      entryTime: candles[p.entryIndex].closeTime,
+      entryIndex: p.entryIndex,\n      entryTime: candles[p.entryIndex].closeTime,
       exitTime: candles[index].closeTime,
       entry: p.entry, exit, quantity: p.quantity, notional: p.entry * p.quantity,
       stop: p.stop, target: p.target, reason, grossPnl,
