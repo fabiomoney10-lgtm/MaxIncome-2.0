@@ -10,7 +10,7 @@ function makeCandles(count = 120) {
   const candles = [];
   for (let i = 0; i < count; i += 1) {
     let change = 0.2;
-    if (i >= 85) change = i % 2 === 0 ? 0.12 : -0.08;
+    if (i >= 65) change = i % 2 === 0 ? 0.12 : -0.08;
     const open = close;
     close += change;
     candles.push({
