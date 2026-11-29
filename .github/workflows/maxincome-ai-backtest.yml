@@ -1,0 +1,27 @@
+name: MaxIncome AI research backtest
+
+on:
+  push:
+    branches: [feature/maxincome-ai-personal-backtest]
+  pull_request:
+    branches: [main, feature/binance-radar-signals]
+    paths:
+      - 'src/maxincome-ai-backtest.js'
+      - 'test/maxincome-ai-backtest.test.js'
+      - '.github/workflows/maxincome-ai-backtest.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-backtest-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test isolated backtest module
+        run: node --test test/maxincome-ai-backtest.test.js
+      - name: Syntax check
+        run: node --check src/maxincome-ai-backtest.js
