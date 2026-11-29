@@ -2,7 +2,7 @@ name: MaxIncome AI research backtest
 
 on:
   push:
-    branches: [feature/maxincome-ai-personal-backtest]
+    branches: [feature/maxincome-ai-personal-backtest, feature/maxincome-ai-personal-backtest-main]
   pull_request:
     branches: [main, feature/binance-radar-signals]
     paths:
