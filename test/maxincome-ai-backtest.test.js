@@ -54,7 +54,8 @@ test('closed-candle signal fills at the following candle open, not the signal cl
   candles[100].close = candles[100].open + 0.04;
   const result = backtestMaxIncomeAI(candles, { slippagePct: 0, feeRate: 0 });
   assert.ok(result.trades.length > 0);
-  assert.equal(result.trades[0].entryIndex, 100);\n  assert.equal(result.trades[0].entryTime, candles[100].openTime);
+  assert.equal(result.trades[0].entryIndex, 100);
+  assert.equal(result.trades[0].entryTime, candles[100].openTime);
   assert.equal(result.trades[0].entry, candles[100].open);
 });
 
