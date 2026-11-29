@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MaxIncome AI · Backtest pessoal</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;padding:20px;background:#0e1622;color:#e8edf5;font:15px Arial,sans-serif}
+main,header{max-width:1100px;margin:auto}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{color:#f0b90b;margin:0}.muted{color:#aab6c5}.card{background:#192536;border:1px solid #2d3d52;border-radius:12px;padding:16px;margin-top:14px}
+a{color:#f0b90b;margin-right:14px}button{background:#f0b90b;color:#111;border:0;border-radius:8px;padding:12px 16px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.55}label{display:block;color:#aab6c5;font-size:13px;margin-bottom:6px}select,input{width:100%;padding:11px;background:#0e1622;color:#e8edf5;border:1px solid #43536a;border-radius:8px}
+.controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:end}.summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.big{font-size:22px;font-weight:bold;margin:8px 0}.good{color:#55dda5}.bad{color:#ff8181}.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{text-align:left;padding:10px;border-bottom:1px solid #344256;white-space:nowrap}.small{font-size:13px;line-height:1.5}
+@media(max-width:720px){body{padding:12px}.controls,.summary{grid-template-columns:repeat(2,minmax(0,1fr))}.big{font-size:18px}}
+</style></head><body>
+<header><div><h1>MaxIncome AI</h1><div class="muted">Backtest pessoal · Binance Spot · sem ordens</div></div><div><a href="/radar">Radar de sinais</a><a href="/">Painel</a></div></header>
+<main>
+<section class="card"><h2>Testar estratégia com histórico real</h2><p class="muted small">Usa candles fechados de 15 minutos da Binance e converte o capital informado em reais para USDT pela cotação pública USDT/BRL no momento do teste. O backtest aplica taxas e slippage estimados.</p>
+<div class="controls">
+<div><label for="symbol">Ativo</label><select id="symbol"><option>BTCUSDT</option><option>ETHUSDT</option><option>SOLUSDT</option><option>XRPUSDT</option></select></div>
+<div><label for="days">Histórico</label><select id="days"><option value="30">30 dias</option><option value="60">60 dias</option><option value="90">90 dias</option></select></div>
+<div><label for="capital">Capital planejado (R$)</label><input id="capital" type="number" min="1" max="1000000" step="1" value="300"></div>
+<div><button id="run" style="width:100%">Executar backtest</button></div>
+</div><div id="status" class="muted small" style="margin-top:12px">Pronto para buscar dados históricos.</div></section>
+<section id="results" style="display:none">
+<div class="summary">
+<div class="card"><div class="muted small">Resultado líquido</div><div id="pnl" class="big">—</div><div id="pnlbrl" class="muted small">—</div></div>
+<div class="card"><div class="muted small">Retorno</div><div id="ret" class="big">—</div><div class="muted small">Após custos estimados</div></div>
+<div class="card"><div class="muted small">Taxa de acerto</div><div id="win" class="big">—</div><div id="trades" class="muted small">—</div></div>
+<div class="card"><div class="muted small">Drawdown máximo</div><div id="dd" class="big">—</div><div class="muted small">Queda máxima da curva</div></div>
+</div>
+<div class="card"><h3>Resumo do teste</h3><div id="meta" class="small muted"></div><div class="summary" style="margin-top:12px">
+<div><div class="muted small">Capital inicial</div><div id="start" class="big">—</div></div>
+<div><div class="muted small">Capital final</div><div id="end" class="big">—</div></div>
+<div><div class="muted small">Profit factor</div><div id="pf" class="big">—</div></div>
+<div><div class="muted small">Taxas pagas</div><div id="fees" class="big">—</div></div>
+</div></div>
+<div class="card"><h3>Operações simuladas (últimas 10)</h3><div class="tablewrap"><table><thead><tr><th>Entrada</th><th>Saída</th><th>Motivo</th><th>Preço entrada</th><th>Preço saída</th><th>Resultado líquido</th></tr></thead><tbody id="tradeRows"></tbody></table></div></div>
+</section>
+<div class="card small muted"><b>Importante:</b> este é um teste histórico de uma estratégia candidata, não uma previsão nem garantia de lucro. O histórico não inclui toda a microestrutura do mercado, e a estratégia ainda precisa ser comparada com buy-and-hold e validada fora da amostra. O sistema não acessa sua carteira e não envia ordens.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const money=(n,cur='USDT')=>cur==='USDT'?Number(n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' USDT':Number(n).toLocaleString('pt-BR',{style:'currency',currency:cur,maximumFractionDigits:2});
+const pct=n=>Number(n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
+const fmtPrice=n=>Number(n).toLocaleString('pt-BR',{maximumFractionDigits:Number(n)<1?6:3});
+$('run').addEventListener('click',async()=>{
+ const button=$('run');button.disabled=true;button.textContent='Buscando e testando…';$('status').textContent='Consultando candles fechados da Binance e calculando o backtest. Pode levar alguns segundos.';
+ $('results').style.display='none';
+ try{
+  const params=new URLSearchParams({symbol:$('symbol').value,days:$('days').value,capitalBRL:$('capital').value});
+  const response=await fetch('/api/maxincome-ai/backtest?'+params,{cache:'no-store'});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||'Backtest indisponível.');
+  const r=data.report;
+  $('pnl').textContent=money(r.netPnl);$('pnl').className='big '+(r.netPnl>=0?'good':'bad');
+  $('pnlbrl').textContent='≈ '+money(r.netPnl*data.usdtBrl,'BRL');
+  $('ret').textContent=pct(r.returnPct);$('ret').className='big '+(r.returnPct>=0?'good':'bad');
+  $('win').textContent=pct(r.winRatePct);$('trades').textContent=r.tradeCount+' operações · '+r.wins+' ganhos / '+r.losses+' perdas';
+  $('dd').textContent=pct(r.maxDrawdownPct);$('dd').className='big '+(r.maxDrawdownPct>10?'bad':'');
+  $('meta').textContent=data.symbol+' · '+data.days+' dias · '+data.candleCount+' candles de 15m · USDT/BRL '+data.usdtBrl.toFixed(4)+' · execução desabilitada';
+  $('start').textContent=money(r.startingCapital);$('end').textContent=money(r.endingCapital);
+  $('pf').textContent=typeof r.profitFactor==='number'?r.profitFactor.toFixed(2):r.profitFactor;
+  $('fees').textContent=money(r.feesPaid);
+  const trades=r.trades.slice(-10).reverse();
+  $('tradeRows').innerHTML=trades.length?trades.map(t=>'<tr><td>'+new Date(t.entryTime).toLocaleString('pt-BR')+'</td><td>'+new Date(t.exitTime).toLocaleString('pt-BR')+'</td><td>'+t.reason+'</td><td>'+fmtPrice(t.entry)+'</td><td>'+fmtPrice(t.exit)+'</td><td class="'+(t.netPnl>=0?'good':'bad')+'">'+money(t.netPnl)+'</td></tr>').join(''):'<tr><td colspan="6">Nenhuma entrada foi confirmada com os filtros neste período.</td></tr>';
+  $('results').style.display='block';$('status').textContent='Backtest concluído. Resultado histórico, não sinal ao vivo.';
+ }catch(e){$('status').textContent='Erro: '+e.message;}
+ finally{button.disabled=false;button.textContent='Executar backtest';}
+});
+</script></body></html>
