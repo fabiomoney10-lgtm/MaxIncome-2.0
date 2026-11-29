@@ -25,3 +25,11 @@ These defaults are research controls, not financial advice or profit guarantees.
 Run `node --test test/maxincome-ai-backtest.test.js`.
 
 For evaluation, use chronological closed Binance Spot candles, multiple market regimes, out-of-sample periods, buy-and-hold comparison, and fee/slippage sensitivity. Do not choose or tune the strategy using the final test period. This module is isolated from the server and cannot place orders.
+
+## Dashboard integration on the feature branch
+
+- Open `/maxincome-ai` to run a historical Binance Spot backtest for BTCUSDT, ETHUSDT, SOLUSDT, or XRPUSDT.
+- The endpoint `GET /api/maxincome-ai/backtest?symbol=BTCUSDT&days=30&capitalBRL=300` fetches closed 15m candles (7–90 days), converts BRL to USDT using Binance's public rate (direct or BTC triangulation), and returns a report.
+- Historical candles are paginated and still-open candles are excluded.
+- This endpoint is read-only market-data analysis. It does not use account credentials or place orders.
+- Results are available only after this feature branch is merged/deployed; no production Render deployment is performed by this PR.
