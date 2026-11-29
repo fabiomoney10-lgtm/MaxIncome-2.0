@@ -7,8 +7,9 @@ const vm = require('node:vm');
 test('inline JavaScript in all dashboards parses successfully', () => {
   for (const file of ['index.html', 'radar.html', 'maxincome-ai.html']) {
     const html = fs.readFileSync(require.resolve('../public/' + file), 'utf8');
-    const match = html.match(/<script>([\\s\\S]*?)<\\/script>/i);
-    assert.ok(match, file + ' script block exists');
-    assert.doesNotThrow(() => new vm.Script(match[1]), file + ' script parses');
+    const start = html.indexOf('<script>');
+    const end = html.indexOf('</script>', start);
+    assert.ok(start >= 0 && end > start, file + ' script block exists');
+    assert.doesNotThrow(() => new vm.Script(html.slice(start + 8, end)), file + ' script parses');
   }
 });
