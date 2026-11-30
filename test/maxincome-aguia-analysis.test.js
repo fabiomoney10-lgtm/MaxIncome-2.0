@@ -11,3 +11,11 @@ test('aggregate groups four M15 candles into H1',()=>{const a=aggregate(makeCand
 test('analysis returns a manual-only result with no order execution',()=>{const now=300*900000;const r=analyzeCandles(makeCandles(260), 'EURUSD', now);assert.equal(r.executionEnabled,false);assert.ok(['CALL','PUT','AGUARDAR'].includes(r.signal));assert.equal(r.interval,'15m');});
 test('rejects unsupported synthetic assets rather than inventing data',()=>{assert.throws(()=>analyzeCandles(makeCandles(),'BULLMARKET',300*900000),/não suportado/);});
 test('rejects malformed candle history',()=>{const c=makeCandles();c[10].high=0;assert.throws(()=>analyzeCandles(c,'EURUSD',300*900000),/Candles inválidos/);});
+
+test('stale candles force AGUARDAR even when technical score is high',()=>{
+ const candles=makeCandles(260,0.0004);
+ const now=candles[candles.length-1].time+15*60*1000+8*60*60*1000;
+ const r=analyzeCandles(candles,'EURUSD',now);
+ assert.equal(r.signal,'AGUARDAR');assert.equal(r.dataFresh,false);
+ assert.ok(r.warnings.some(x=>x.includes('Dados atrasados')));
+});
