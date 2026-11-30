@@ -117,10 +117,14 @@ function analyzeCandles(candles, symbol = 'EURUSD', now = Date.now()) {
   if(volatilityOk && call>=threshold && call>put+1) { signal='CALL';score=call;sideReasons=callReasons; }
   else if(volatilityOk && put>=threshold && put>call+1) { signal='PUT';score=put;sideReasons=putReasons; }
   else warnings.push('Filtros não convergiram com força suficiente; aguardar novo fechamento.');
+  const dataAgeMinutes = Math.max(0, (now - (last.time + 15 * 60 * 1000)) / 60000);
+  const maxAgeMinutes = meta.kind === 'crypto' ? 45 : 90;
+  const dataFresh = dataAgeMinutes <= maxAgeMinutes;
+  if (!dataFresh) { signal='AGUARDAR'; score=Math.max(call,put); sideReasons=[]; warnings.push('Dados atrasados ('+Math.round(dataAgeMinutes)+' min); nenhum sinal é liberado.'); }
   const time = new Date(last.time).toISOString();
   return {
     symbol, label:meta.label, signal, score:Math.min(10,score), threshold,
-    analyzedAt:new Date(now).toISOString(), candleTime:time, interval:'15m', confirmation:'1h',
+    analyzedAt:new Date(now).toISOString(), candleTime:time, dataAgeMinutes:Number(dataAgeMinutes.toFixed(1)), dataFresh, interval:'15m', confirmation:'1h',
     referencePrice:last.close, rsi:Number(r.toFixed(2)), atr:Number(a.toPrecision(8)),
     atrPct:Number(atrPct.toFixed(4)), ema20:Number(e20.toPrecision(8)), ema50:Number(e50.toPrecision(8)),
     h1Trend:hTrendUp?'ALTA':hTrendDown?'BAIXA':'NEUTRA',
