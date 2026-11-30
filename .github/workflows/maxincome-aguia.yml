@@ -9,6 +9,7 @@ on:
       - 'test/maxincome-aguia-analysis.test.js'
       - 'public/maxincome-aguia.html'
       - 'server.js'
+      - 'scripts/maxincome-aguia-smoke.js'
       - '.github/workflows/maxincome-aguia.yml'
 permissions:
   contents: read
@@ -21,4 +22,6 @@ jobs:
         with:
           node-version: 24
       - run: node --test test/maxincome-aguia-analysis.test.js
+      - name: Public feed smoke test (Yahoo Finance)
+        run: node scripts/maxincome-aguia-smoke.js
       - run: node --check src/maxincome-aguia-analysis.js && node --check server.js
