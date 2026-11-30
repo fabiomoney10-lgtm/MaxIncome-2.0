@@ -9,6 +9,7 @@ const {SwingPaperTrader}=require('./src/swing-paper-trader');
 const {createReadTokenMiddleware}=require('./src/read-token');
 const {createPool,PaperTrader}=require('./src/paper-trader');
 const {getSignals}=require('./src/binance-radar');
+const {analyzeCandles,fetchPublicCandles}=require('./src/maxincome-aguia-analysis');
 
 const app=express();
 app.disable('x-powered-by');
@@ -84,6 +85,14 @@ app.get('/api/health',async(_req,res)=>{
 });
 app.get('/api/status',(_req,res)=>res.json(publicStatus()));
 app.get('/api/radar/signals',async(req,res)=>{try{res.set('Cache-Control','no-store');res.json(await getSignals(req.query.refresh==='1'));}catch(e){res.status(503).json({error:e.message,provider:'Binance Spot public market data'});}});
+app.get('/api/aguia-analysis',async(req,res)=>{
+ try{
+  res.set('Cache-Control','no-store');
+  const symbol=String(req.query.symbol||'EURUSD').toUpperCase();
+  const candles=await fetchPublicCandles(symbol);
+  res.json({...analyzeCandles(candles,symbol),candleCount:candles.length,executionEnabled:false});
+ }catch(e){res.status(400).json({error:e.message,executionEnabled:false});}
+});
 app.get('/api/paper/performance',requireReadToken,async(_req,res)=>{
  try{if(!paperTrader)return res.status(503).json({error:databaseError||'Banco não configurado.'});res.json(await paperTrader.getPerformance());}
  catch(e){res.status(503).json({error:'Relatório de desempenho indisponível.',detail:e.message});}
@@ -114,7 +123,8 @@ app.get('/api/execution/preflight',requireReadToken,async(_req,res)=>{
 app.get('/api/balance',requireReadToken,async(_req,res)=>{
  return res.status(410).json({error:'Consulta privada de carteira desativada no simulador PAPER.'});
 });
-app.get('/radar',(req,res)=>res.sendFile(path.join(__dirname,'public','radar.html')));
+app.get('/radar',(req,res)=>res.sendFile(path.join(__dirname,'public','maxincome-aguia.html')));
+app.get('/maxincome-ai',(req,res)=>res.sendFile(path.join(__dirname,'public','maxincome-aguia.html')));
 app.get('*',(_req,res)=>res.sendFile(path.join(__dirname,'public','index.html')));
 app.listen(port,'0.0.0.0',async()=>{
  console.log('MaxIncome 2.0 iniciado em PAPER. Execução real desabilitada.');
