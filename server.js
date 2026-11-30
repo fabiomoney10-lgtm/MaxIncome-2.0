@@ -11,6 +11,7 @@ const {createPool,PaperTrader}=require('./src/paper-trader');
 const {getSignals}=require('./src/binance-radar');
 const {backtestMaxIncomeAI}=require('./src/maxincome-ai-backtest');
 const {fetchClosedCandles,fetchUsdtBrl}=require('./src/maxincome-ai-market-data');
+const {analyzeCandles,fetchPublicCandles}=require('./src/maxincome-aguia-analysis');
 
 const app=express();
 app.disable('x-powered-by');
@@ -102,6 +103,15 @@ app.get('/api/maxincome-ai/backtest',async(req,res)=>{
   res.json({symbol,interval:'15m',days,candleCount:candles.length,capitalBRL,usdtBrl,startingCapitalUSDT:startingCapital,report,executionEnabled:false,mode:'RESEARCH_BACKTEST_ONLY'});
  }catch(e){res.status(400).json({error:e.message,executionEnabled:false});}
 });
+app.get('/api/aguia-analysis',async(req,res)=>{
+ try{
+  res.set('Cache-Control','no-store');
+  const symbol=String(req.query.symbol||'EURUSD').toUpperCase();
+  const candles=await fetchPublicCandles(symbol);
+  const report=analyzeCandles(candles,symbol);
+  res.json({...report,candleCount:candles.length,executionEnabled:false});
+ }catch(e){res.status(400).json({error:e.message,executionEnabled:false});}
+});
 app.get('/api/paper/performance',requireReadToken,async(_req,res)=>{
  try{if(!paperTrader)return res.status(503).json({error:databaseError||'Banco não configurado.'});res.json(await paperTrader.getPerformance());}
  catch(e){res.status(503).json({error:'Relatório de desempenho indisponível.',detail:e.message});}
@@ -132,8 +142,9 @@ app.get('/api/execution/preflight',requireReadToken,async(_req,res)=>{
 app.get('/api/balance',requireReadToken,async(_req,res)=>{
  return res.status(410).json({error:'Consulta privada de carteira desativada no simulador PAPER.'});
 });
-app.get('/radar',(req,res)=>res.sendFile(path.join(__dirname,'public','radar.html')));
-app.get('/maxincome-ai',(req,res)=>res.sendFile(path.join(__dirname,'public','maxincome-ai.html')));
+app.get('/radar',(req,res)=>res.sendFile(path.join(__dirname,'public','maxincome-aguia.html')));
+app.get('/maxincome-ai',(req,res)=>res.sendFile(path.join(__dirname,'public','maxincome-aguia.html')));
+app.get('/maxincome-backtest',(req,res)=>res.sendFile(path.join(__dirname,'public','maxincome-ai.html')));
 app.get('*',(_req,res)=>res.sendFile(path.join(__dirname,'public','index.html')));
 app.listen(port,'0.0.0.0',async()=>{
  console.log('MaxIncome 2.0 iniciado em PAPER. Execução real desabilitada.');
