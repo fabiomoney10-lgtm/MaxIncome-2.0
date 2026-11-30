@@ -1,0 +1,24 @@
+name: MaxIncome Águia analysis
+on:
+  push:
+    branches: [feature/maxincome-aguia-only]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/maxincome-aguia-analysis.js'
+      - 'test/maxincome-aguia-analysis.test.js'
+      - 'public/maxincome-aguia.html'
+      - 'server.js'
+      - '.github/workflows/maxincome-aguia.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test test/maxincome-aguia-analysis.test.js
+      - run: node --check src/maxincome-aguia-analysis.js && node --check server.js
