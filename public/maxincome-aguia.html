@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MaxIncome Radar · Águia análise</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;padding:18px;background:#0d1520;color:#e8eef6;font:15px system-ui,Arial}
+main,header{max-width:1050px;margin:auto}header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{margin:0;color:#e8b91a}.muted{color:#a5b2c3}.card{background:#182536;border:1px solid #304257;border-radius:14px;padding:16px;margin-top:14px}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px}select,button{width:100%;padding:13px;border-radius:9px;border:1px solid #465a70;background:#0e1723;color:#eef3f9}
+button{background:#e8b91a;color:#111;font-weight:700;border:0;cursor:pointer}button:disabled{opacity:.6}
+.signal{font-size:30px;font-weight:800}.call{color:#55dfa4}.put{color:#ff8585}.wait{color:#e8b91a}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.metric{background:#0e1723;border-radius:10px;padding:12px}.metric b{display:block;font-size:18px;margin-top:6px;overflow-wrap:anywhere}
+li{margin:8px 0}.small{font-size:13px;line-height:1.55}.warn{color:#f2c76b}
+a{color:#e8b91a;margin-right:14px}
+@media(max-width:640px){body{padding:10px}.grid{grid-template-columns:repeat(2,1fr)}}
+</style></head><body>
+<header><div><h1>MaxIncome Radar</h1><div class="muted">Águia Broker · análise independente · execução manual</div></div><nav><a href="/radar">Radar antigo</a><a href="/">Painel</a></nav></header>
+<main>
+<section class="card"><h2>Analisador de mercado</h2><p class="muted small">Lê candles públicos externos em M15 e confirma tendência em H1. Não acessa a Águia, não usa login e não envia ordens. Confirme o preço e payout no gráfico da corretora.</p>
+<div class="controls"><div><label for="asset">Ativo de mercado aberto</label><select id="asset"><option value="EURUSD">EUR/USD</option><option value="EURCAD">EUR/CAD</option><option value="AUDCAD">AUD/CAD</option><option value="BTCUSD">BTC/USD</option><option value="ETHUSD">ETH/USD</option></select></div>
+<div><label>&nbsp;</label><button id="analyze">Atualizar análise</button></div></div>
+<div id="status" class="muted small" style="margin-top:12px">Pronto para consultar dados públicos.</div></section>
+<section id="result" class="card" hidden>
+<div id="signal" class="signal wait">AGUARDAR</div><div id="stamp" class="muted small"></div>
+<div class="grid" style="margin-top:14px">
+<div class="metric"><span class="muted small">Score</span><b id="score">—</b></div>
+<div class="metric"><span class="muted small">RSI 14</span><b id="rsi">—</b></div>
+<div class="metric"><span class="muted small">Preço de referência</span><b id="price">—</b></div>
+<div class="metric"><span class="muted small">Tendência H1</span><b id="trend">—</b></div>
+<div class="metric"><span class="muted small">Suporte</span><b id="support">—</b></div>
+<div class="metric"><span class="muted small">Resistência</span><b id="resistance">—</b></div>
+<div class="metric"><span class="muted small">ATR %</span><b id="atr">—</b></div>
+<div class="metric"><span class="muted small">Candle analisado</span><b id="candle">—</b></div></div>
+<h3>Por que o analisador chegou nisso?</h3><ul id="reasons"></ul><h3>Alertas</h3><ul id="warnings" class="warn"></ul>
+<p id="disclaimer" class="muted small"></p></section>
+<section class="card small"><b>Regras transparentes:</b> tendência EMA20/50 em M15 + confirmação H1, RSI em faixa de momentum, candle de força, rompimento de 48 candles e volume quando disponível. O sinal exige score mínimo 7 e filtros de volatilidade; caso contrário, AGUARDAR. Não é o indicador proprietário JR Index nem uma reprodução garantida da estratégia de terceiros.</section>
+<section class="card small warn"><b>Risco:</b> opções binárias podem perder 100% do valor da entrada. Comece somente em demo. A cotação do feed externo pode divergir da Águia, principalmente em OTC; ativos sintéticos da Águia não são analisados porque não há feed público verificado para eles.</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function num(v){return Number(v).toLocaleString('pt-BR',{maximumFractionDigits:6});}
+$('analyze').addEventListener('click',async()=>{
+ const b=$('analyze');b.disabled=true;b.textContent='Analisando…';$('status').textContent='Buscando candles públicos e calculando M15 + H1…';$('result').hidden=true;
+ try{
+  const r=await fetch('/api/aguia-analysis?symbol='+encodeURIComponent($('asset').value),{cache:'no-store'});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||'Análise indisponível.');
+  $('result').hidden=false;$('signal').textContent=d.signal;$('signal').className='signal '+(d.signal==='CALL'?'call':d.signal==='PUT'?'put':'wait');
+  $('stamp').textContent=d.label+' · candle fechado '+new Date(d.candleTime).toLocaleString('pt-BR')+' · feed externo';
+  $('score').textContent=d.score+'/10 (mínimo '+d.threshold+')';$('rsi').textContent=d.rsi;
+  $('price').textContent=num(d.referencePrice);$('trend').textContent=d.h1Trend;
+  $('support').textContent=num(d.support);$('resistance').textContent=num(d.resistance);$('atr').textContent=d.atrPct+'%';
+  $('candle').textContent=new Date(d.candleTime).toLocaleTimeString('pt-BR');
+  $('reasons').innerHTML=(d.reasons.length?d.reasons:['Nenhuma combinação forte confirmada.']).map(x=>'<li>'+x+'</li>').join('');
+  $('warnings').innerHTML=(d.warnings.length?d.warnings:['Sem alertas técnicos adicionais.']).map(x=>'<li>'+x+'</li>').join('');
+  $('disclaimer').textContent=d.disclaimer+' '+d.expiryHint;$('status').textContent='Análise concluída · '+d.provider;
+ }catch(e){$('status').textContent='Não foi possível analisar: '+e.message;}
+ finally{b.disabled=false;b.textContent='Atualizar análise';}
+});
+</script></body></html>
